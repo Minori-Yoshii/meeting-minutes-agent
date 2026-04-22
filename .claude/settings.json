@@ -1,0 +1,109 @@
+{
+  "permissions": {
+    "defaultMode": "plan",
+    "allow": [
+      "Bash(ls:*)",
+      "Bash(find:*)",
+      "Bash(cat:*)",
+      "Bash(mkdir:*)",
+      "Bash(npm init:*)",
+      "Bash(npm ci:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npm create:*)",
+      "Bash(npm test)",
+      "Bash(docker-compose up:*)",
+      "Bash(docker:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(gh:*)"
+    ],
+    "deny": [
+      "Bash(sudo:*)",
+      "Bash(rm:*)",
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset:*)",
+      "Bash(git rebase:*)",
+      "Read(.env.*)",
+      "Read(id_rsa)",
+      "Read(id_ed25519)",
+      "Read(**/*token*)",
+      "Read(**/*key*)",
+      "Write(.env*)",
+      "Write(**/secrets/**)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(nc:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm remove:*)",
+      "Bash(psql:*)",
+      "Bash(mysql:*)",
+      "Bash(mongod:*)",
+      "mcp__supabase__execute_sql"
+    ],
+    "ask": [
+      "mcp__slack__slack_send_message",
+      "mcp__slack__slack_send_message_draft",
+      "mcp__slack__slack_schedule_message",
+      "mcp__slack__slack_create_canvas"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'project_root=\"$(pwd)\"; while [ \"$project_root\" != \"/\" ] && [ ! -d \"$project_root/.claude\" ]; do project_root=\"$(dirname \"$project_root\")\"; done; if [ ! -d \"$project_root/.claude\" ]; then project_root=\"$(pwd)\"; fi; exec \"$project_root/.claude/scripts/deny-check.sh\"'"
+          }
+        ]
+      }
+    ]
+  },
+  "env": {
+    "ENABLE_TOOL_SEARCH": "true",
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "extraKnownMarketplaces": {
+    "anthropic-agent-skills": {
+      "source": {
+        "source": "url",
+        "url": "https://github.com/anthropics/skills"
+      }
+    },
+    "chrome-devtools-mcp": {
+      "source": {
+        "source": "url",
+        "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp"
+      }
+    },
+    "suntory-wellness-plugins": {
+      "source": {
+        "source": "url",
+        "url": "https://github.com/swe-platform/claude-code-plugins"
+      }
+    },
+    "tsumiki": {
+      "source": {
+        "source": "url",
+        "url": "https://github.com/classmethod/tsumiki"
+      }
+    },
+    "playwright-cli": {
+      "source": {
+        "source": "url",
+        "url": "https://github.com/microsoft/playwright-cli"
+      }
+    }
+  }
+}

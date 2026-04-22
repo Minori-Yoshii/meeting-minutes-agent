@@ -1,0 +1,174 @@
+# SCANOSS Code Scan workflow
+# 参考: https://github.com/scanoss/gha-code-scan
+# 必要に応じて以下コメントアウトされた with パラメータを有効化してください。
+
+name: SCANOSS Code Scan
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+    # スキャン対象となる主なソース拡張子のみに限定し、ドキュメント/バイナリのみの変更での無駄な実行を抑制
+    paths:
+      - '**/*.js'
+      - '**/*.ts'
+      - '**/*.tsx'
+      - '**/*.jsx'
+      - '**/*.py'
+      - '**/*.go'
+      - '**/*.java'
+      - '**/*.kt'
+      - '**/*.rb'
+      - '**/*.php'
+      - '**/*.rs'
+      - '**/*.c'
+      - '**/*.cc'
+      - '**/*.cpp'
+      - '**/*.h'
+      - '**/*.hpp'
+      - '**/*.swift'
+      - '!docs/**'
+      - '!**/*.svg'
+      - '!**/*.png'
+      - '!**/*.jpg'
+      - '!**/*.jpeg'
+      - '!**/*.gif'
+      - '!**/*.webp'
+      - '!**/*.ico'
+      - '!**/*.pdf'
+      - '!**/*.zip'
+      - '!**/*.tar'
+      - '!**/*.tgz'
+      - '!**/*.gz'
+      - '!**/*.7z'
+      - '!**/*.jar'
+      - '!**/*.war'
+      - '!**/*.exe'
+      - '!**/*.dll'
+      - '!**/*.dylib'
+      - '!**/*.so'
+      - '!**/*.bin'
+      - '!**/*.mp3'
+      - '!**/*.mp4'
+      - '!**/*.mov'
+      - '!**/*.wav'
+      - '!**/*.csv'
+      - '!**/*.tsv'
+
+# PR へのコメント/チェック作成に必要な最小パーミッション
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+  actions: read
+
+concurrency:
+  group: scanoss-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scanoss:
+    name: SCANOSS Code Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        
+      - name: Prune large/binary artifacts (optional)
+        # 巨大バイナリや生成物を除去しスキャン負荷を軽減（必要に応じて調整）
+        run: |
+          echo 'Removing common build/artefact directories...'
+          rm -rf dist build out .next .nuxt coverage target node_modules || true
+          echo 'Deleting large (>1MB) non-source files by extension...'
+          EXTENSIONS="\
+            -iname '*.png' \
+            -o -iname '*.jpg' \
+            -o -iname '*.jpeg' \
+            -o -iname '*.gif' \
+            -o -iname '*.webp' \
+            -o -iname '*.pdf' \
+            -o -iname '*.zip' \
+            -o -iname '*.tar' \
+            -o -iname '*.tgz' \
+            -o -iname '*.gz' \
+            -o -iname '*.jar' \
+            -o -iname '*.war' \
+            -o -iname '*.mp4' \
+            -o -iname '*.mov' \
+            -o -iname '*.mp3' \
+            -o -iname '*.wav' \
+            -o -iname '*.bin'"
+          find . -type f \( $EXTENSIONS \) -size +1024k -print -delete || true
+          echo 'Prune complete.'
+
+      # 必要に応じ scanoss.json (旧 sbom.json) を配置し、undeclared ポリシーで参照します。
+      # - name: Show scanoss.json (debug)
+      #   run: |
+      #     if [ -f scanoss.json ]; then
+      #       echo '--- scanoss.json ---'
+      #       cat scanoss.json
+      #     else
+      #       echo 'scanoss.json not present'
+      #     fi
+
+      - name: Run SCANOSS Code Scan
+        id: scanoss
+        uses: scanoss/gha-code-scan@6cba363b446d945304fa047768e413c660392dfb # v1.6.1
+        # with:
+        #   # 依存関係解析を有効化
+        #   dependencies.enabled: true
+        #   # ポリシー有効化例: copyleft(または cpl), undeclared(または und), dt
+        #   # policies: copyleft, undeclared
+        #   # api.key を利用する場合はリポジトリ/Org Secret に SCANOSS_API_KEY を設定し以下を有効化
+        #   # api.key: ${{ secrets.SCANOSS_API_KEY }}
+        #   # 解析詳細出力を有効化
+        #   # debug: true
+        #   # Dependency Track 連携例
+        #   # policies: copyleft, undeclared, dt
+        #   # deptrack.upload: true
+        #   # deptrack.url: https://your-dt-instance.example
+        #   # deptrack.apikey: ${{ secrets.DT_API_KEY }}
+        #   # deptrack.projectname: ai-driven-development-templates
+        #   # deptrack.projectversion: 1.0.0
+        #   # ポリシー違反でジョブ失敗させたくない場合
+        #   # policies.halt_on_failure: false
+
+      - name: Print scanner command stdout (debug)
+        if: success() && steps.scanoss.outputs.stdout-scan-command
+        run: |
+          MASKED_OUTPUT="${{ steps.scanoss.outputs.stdout-scan-command }}"
+          # Mask known secrets if set
+          if [ -n "${{ secrets.SCANOSS_API_KEY }}" ]; then
+            MASKED_OUTPUT="$(echo "$MASKED_OUTPUT" | sed "s/${{ secrets.SCANOSS_API_KEY }}/***MASKED***/g")"
+          fi
+          if [ -n "${{ secrets.DT_API_KEY }}" ]; then
+            MASKED_OUTPUT="$(echo "$MASKED_OUTPUT" | sed "s/${{ secrets.DT_API_KEY }}/***MASKED***/g")"
+          fi
+          echo "Scanner Command Output:"
+          echo "$MASKED_OUTPUT"
+
+      - name: Show raw results (first 200 lines)
+        if: always() && steps.scanoss.outputs.result-filepath
+        run: |
+          echo "Results file: ${{ steps.scanoss.outputs.result-filepath }}" || true
+          head -n 200 "${{ steps.scanoss.outputs.result-filepath }}" || true
+
+      - name: Upload full SCANOSS results artifact
+        if: always() && steps.scanoss.outputs.result-filepath
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: scanoss-results
+          path: ${{ steps.scanoss.outputs.result-filepath }}
+          if-no-files-found: warn
+
+      - name: Annotate job summary
+        if: always()
+        run: |
+          {
+            echo "### SCANOSS Code Scan"
+            echo "- 結果ファイル: ${{ steps.scanoss.outputs.result-filepath }}"
+            echo "- 実行状態: $GITHUB_JOB"
+            echo "- 実行SHA: $GITHUB_SHA"
+          } >> $GITHUB_STEP_SUMMARY

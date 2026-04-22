@@ -1,0 +1,25 @@
+# Internal Use Only / Proprietary Notice
+
+Copyright (c) 2025 Suntory Wellness. All rights reserved.
+
+This repository ("Materials") contains proprietary information intended solely for internal use within Suntory Wellness and its authorized contractors under existing agreements.
+
+Restrictions:
+
+- Redistribution, publication, or disclosure (public or third‑party) is prohibited without prior written permission.
+- Source code or documentation may not be copied outside authorized internal systems except for approved operational backups.
+- Integration into externally distributed products requires a separate licensing / legal review.
+
+Confidentiality:
+Treat all contents as confidential. Do not embed secrets (API keys, credentials) directly; use approved secret management solutions.
+
+No Warranty:
+The Materials are provided "AS IS" without warranty of any kind (express or implied). Usage is at the user's own risk.
+
+Incident / Misuse Reporting:
+Report suspected leakage, unauthorized access, or policy violations to the security/contact channel designated by the organization.
+
+Future Open Sourcing:
+If these Materials (in whole or part) are later prepared for external open source release, all contributors must validate third‑party code provenance and remove any confidential data prior to licensing under an open source license.
+
+By accessing or using these Materials you agree to comply with these terms.

@@ -115,7 +115,7 @@ jobs:
 
       - name: Run SCANOSS Code Scan
         id: scanoss
-        uses: scanoss/gha-code-scan@6cba363b446d945304fa047768e413c660392dfb # v1.6.1
+        uses: scanoss/gha-code-scan@d3c8f659544885761c8e3b96743ea14b830474aa # v1.7.0
         # with:
         #   # 依存関係解析を有効化
         #   dependencies.enabled: true
